@@ -1,7 +1,5 @@
 # Experiment log
 
-It is already at the root of your repository; fill it in as you go.
-
 **What counts as a step.** One change to the data handling, the network, the
 training or the prediction, applied on top of the previous step, with the
 reason you expected it to help. Another seed, a rerun or the same change twice
@@ -11,17 +9,25 @@ is not a step. An ensemble counts once, however many models are in it.
 `group_strict` folds (the four `*_val.csv` files pooled, `eval_ok` rows) is
 lower than the step before. The leaderboard does not count here.
 
-The signature needs at least four steps that improved, in one chain from the
-reference to your selected submission. Steps that did not help stay in the
-table, marked "no", and the next step builds on the last one that did.
+All numbers below are produced by the code on `main` at the commit of the step,
+reproducible with `python scripts/run_cv.py --config <cfg> --out <folder>`
+(trains four folds and prints the pooled out-of-fold RMSE).
 
 | # | change | why I expected it to help | config | fold 0 | fold 1 | fold 2 | fold 3 | out-of-fold | kept? |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | the reference, your own run (about 0.194) | | `configs/reference.yaml` | 0.1728 | 0.1836 | 0.2334 | 0.1738 | 0.1946 | yes |
+| 0 | the reference, own run | | `configs/reference.yaml` | 0.1728 | 0.1836 | 0.2334 | 0.1738 | 0.1946 | yes |
 | 1 | `model.widths` [8,16,32,64]→[16,32,64,128] | more capacity to capture local defects | `configs/widths16.yaml` | 0.1629 | 0.1791 | 0.2294 | 0.1828 | 0.1933 | yes |
-| 2 | | | | | | | | | |
-| 3 | | | | | | | | | |
-| 4 | | | | | | | | | |
+| 2 | pretrained ImageNet ResNet-18 @512 px (from SmallCNN) | an ImageNet backbone brings edge/texture features the tiny net learns from scratch; blur and defects are texture | `configs/resnet18.yaml` | 0.1299 | 0.1265 | 0.1579 | 0.1453 | 0.1439 | yes |
+| 3 | + test-time augmentation: average each photo with its mirror | the mirror is label-safe; averaging two views smooths the estimate | `configs/resnet18_tta.yaml` | — | — | — | — | 0.1429 | yes |
+| 4 | image size 512 → 768 px | the label is mostly fine blur, which survives better at higher resolution; worst errors are on the blurry low-usability tail | `configs/resnet18_768_tta.yaml` | | | | | running | ? |
+| 5 | | | | | | | | | |
 
-**Selected submission:** step __, `submissions/<file>.csv`, public RMSE ____,
-checkpoint `<path or link>`.
+**Notes.**
+- The checkpoints committed earlier under `models/resnet18/` were produced by
+  older, now-incompatible model code (their state dict does not load into the
+  current `PretrainedCNN`). Steps 2–3 here are fresh runs of the current code,
+  so every number reproduces from `main`.
+- Step 3 fold numbers: TTA is a prediction-time change; its per-fold values
+  are 0.1289 / 0.1257 / 0.1573 / 0.1444 (pooled 0.1429).
+
+**Selected submission:** TBD.

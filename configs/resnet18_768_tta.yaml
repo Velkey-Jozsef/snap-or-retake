@@ -1,0 +1,41 @@
+# Step: ResNet-18 at 768 px (the reference's resolution) with mirror TTA.
+# Only change from configs/resnet18_tta.yaml: image_size 512 -> 768. The label is
+# mostly about fine blur, which survives better at a higher resolution; the error
+# analysis shows the model worst on the low-usability (blurry/dark) tail.
+# batch_size dropped to 12 to fit the 6 GB GPU at 768 px.
+# python scripts/run_cv.py --config configs/resnet18_768_tta.yaml --out models/resnet18_768_tta
+
+seed: 42
+
+data:
+  raw: data/raw
+  work: data/work/reference
+  cache_size: 1024
+  image_size: 768
+
+split:
+  column: group_strict
+  n_folds: 4
+
+model:
+  name: resnet18
+  pretrained: true
+  freeze: none
+  dropout: 0.0
+
+train:
+  epochs: 12
+  batch_size: 12
+  lr: 3.0e-4
+  backbone_lr: 1.0
+  weight_decay: 0.01
+  warmup: 0.1
+  max_shift: 16
+  amp: true
+  num_workers: 4
+
+predict:
+  tta: true
+
+wandb:
+  project: snap-or-retake

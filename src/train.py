@@ -115,6 +115,7 @@ def main() -> None:
 
     train_dl = loader(tr, augment=True)
     val_dl = loader(va, augment=False) if len(va) else None
+    tta = cfg.get("predict", {}).get("tta", False)
 
     # --- 4. The network. `prior` sets the output bias so that the untrained
     # network already predicts the training mean. The input statistics are
@@ -183,7 +184,7 @@ def main() -> None:
         # One row per validation photograph: label, prediction and the columns
         # you need for error analysis. Pool the four folds' files for the
         # out-of-fold RMSE in EXPERIMENTS.md.
-        p = predict(model, val_dl, t["amp"])
+        p = predict(model, val_dl, t["amp"], tta=tta)
         res = va[["image_id", TARGET, "eval_ok", "family"]].assign(pred=p)
         res.to_csv(out / f"{name}_val.csv", index=False)
         # The reported score leaves out the 47 photographs with eval_ok = 0,

@@ -26,6 +26,8 @@ def main() -> None:
     ap.add_argument("--out", default="submissions/reference.csv")
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--tta", type=lambda s: s.lower() in ("1", "true", "yes"), default=None,
+                    help="average a photograph with its mirror; default from the config's predict.tta")
     a = ap.parse_args()
 
     preds, sub = [], None
@@ -39,7 +41,8 @@ def main() -> None:
                              f"run python -m src.prepare first")
         dl = DataLoader(Photos(paths, size=cfg["data"]["image_size"]),
                         batch_size=a.batch_size, num_workers=a.workers)
-        preds.append(predict(model, dl, cfg["train"]["amp"]))
+        tta = a.tta if a.tta is not None else cfg.get("predict", {}).get("tta", False)
+        preds.append(predict(model, dl, cfg["train"]["amp"], tta=tta))
         print(f"{ck}: mean {preds[-1].mean():.4f}, sd {preds[-1].std():.4f}")
 
     sub[TARGET] = np.clip(np.mean(preds, axis=0), 0, 1).round(5)

@@ -1,0 +1,39 @@
+# Step: ResNet-18 @512 px with test-time augmentation (mirror) at validation and prediction.
+# Only change from configs/resnet18.yaml: predict.tta = true. Everything else identical,
+# so the step isolates what averaging a photograph with its mirror buys.
+# python scripts/run_cv.py --config configs/resnet18_tta.yaml --out models/resnet18_tta
+
+seed: 42
+
+data:
+  raw: data/raw
+  work: data/work/reference
+  cache_size: 1024
+  image_size: 512
+
+split:
+  column: group_strict
+  n_folds: 4
+
+model:
+  name: resnet18
+  pretrained: true
+  freeze: none
+  dropout: 0.0
+
+train:
+  epochs: 12
+  batch_size: 16
+  lr: 3.0e-4
+  backbone_lr: 1.0
+  weight_decay: 0.01
+  warmup: 0.1
+  max_shift: 16
+  amp: true
+  num_workers: 4
+
+predict:
+  tta: true                      # average each photograph with its left-right mirror
+
+wandb:
+  project: snap-or-retake
