@@ -17,7 +17,7 @@ table, marked "no", and the next step builds on the last one that did.
 
 | # | change | why I expected it to help | config | fold 0 | fold 1 | fold 2 | fold 3 | out-of-fold | kept? |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | the reference, your own run (about 0.194) | | `configs/reference.yaml` | | | | | | yes |
+| 0 | the reference, your own run (about 0.194) | | `configs/reference.yaml` | 0.1728 | 0.1836 | 0.2334 | 0.1738 | 0.1946 | yes |
 | 1 | `model.widths` [8,16,32,64]→[16,32,64,128] | more capacity to capture local defects | `configs/widths16.yaml` | 0.1629 | 0.1791 | 0.2294 | 0.1828 | 0.1933 | yes |
 | 2 | | | | | | | | | |
 | 3 | | | | | | | | | |

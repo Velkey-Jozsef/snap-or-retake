@@ -1,0 +1,37 @@
+# Lab 7, TASK 2c: the reference's pipeline with an ImageNet EfficientNet-B0 (src/model.py, PretrainedCNN).
+# A copy of configs/resnet18.yaml with two lines changed: model.name and train.lr.
+# Chosen over ConvNeXt-tiny because it fits a 6 GB GPU (peak ~3.9 GB in 16-bit) and still
+# beats ResNet-18 on ImageNet (77.7 % vs 69.8 %).
+# python -m src.train --fold 0 --config configs/efficientnet_b0_512.yaml --out models/efficientnet_b0_512
+
+seed: 42
+
+data:
+  raw: data/raw                  # train.csv, train/, test/, sample_submission.csv
+  work: data/work/reference      # resized copies, written by prepare.py (the same as the reference's)
+  cache_size: 1024               # long side of the resized copies
+  image_size: 512                # lab 6: 512 px (the reference: 768) — kept, so the backbone is the only change
+
+split:
+  column: group_strict           # never split at random: see the README
+  n_folds: 4                     # the 6 strict units of the training set in 4 folds
+
+model:
+  name: efficientnet_b0          # TASK 2c change: a stronger ImageNet backbone that fits; resnet18 in the base
+  pretrained: true               # false: the same network from random weights
+  freeze: none                   # none | trunk (only the last stage and the head learn) | backbone (only the head)
+  dropout: 0.0
+
+train:
+  epochs: 12
+  batch_size: 16
+  lr: 1.0e-3                     # the head's learning rate lab 6 found for this family (the table)
+  backbone_lr: 1.0               # the backbone learns at lr x backbone_lr
+  weight_decay: 0.01             # the reference: 0.05
+  warmup: 0.1                    # fraction of the steps with a linearly rising learning rate
+  max_shift: 16                  # augmentation: mirror and shift only, never blur or brightness
+  amp: true                      # bfloat16 on this GPU (Ampere); float16 + GradScaler on Kaggle's T4
+  num_workers: 4
+
+wandb:
+  project: snap-or-retake        # where train.py logs; WANDB_MODE in .env turns it offline or off
