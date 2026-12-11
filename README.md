@@ -327,3 +327,51 @@ with; the checkpoint goes where [What you hand in](#what-you-hand-in) says.
 **Colab** works the same way with the data copied to a private Google Drive.
 Either way the photographs stay private: never a public notebook, never a
 public link.
+
+## Reproducing the selected submission
+
+The submission selected for grading is a **3-seed ensemble of ConvNeXt-tiny at
+768 px** with mirror test-time augmentation: OOF RMSE 0.1124 on the four
+`group_strict` folds, down from the reference's 0.194. The full chain from the
+reference to this submission, with the reason and the config for each step, is
+in `EXPERIMENTS.md`.
+
+Each member is four `group_strict` folds of the same config at a different
+seed. Train all three (each writes its four checkpoints under `models/`):
+
+```bash
+python scripts/run_cv.py --config configs/convnext_tiny_768.yaml      --out models/convnext_tiny_768       # seed 42
+python scripts/run_cv.py --config configs/convnext_tiny_768_s123.yaml --out models/convnext_tiny_768_s123  # seed 123
+python scripts/run_cv.py --config configs/convnext_tiny_768_s7.yaml   --out models/convnext_tiny_768_s7    # seed 7
+```
+
+Each `run_cv.py` prints the pooled out-of-fold RMSE of its four folds. The
+ensemble OOF (the selected number, 0.1124) is the mean of the three members'
+out-of-fold predictions:
+
+```bash
+python scripts/ensemble_oof.py models/convnext_tiny_768 models/convnext_tiny_768_s123 models/convnext_tiny_768_s7
+```
+
+Write the submission by averaging the twelve checkpoints (four folds x three
+seeds) over the test photographs, each with its mirror (TTA):
+
+```bash
+python -m src.predict models/convnext_tiny_768/*.pt models/convnext_tiny_768_s123/*.pt models/convnext_tiny_768_s7/*.pt --out submissions/convnext_768_3seed.csv
+python scripts/check_submission.py submissions/convnext_768_3seed.csv
+```
+
+**Checkpoints (download).** The twelve `.pt` files (~106 MB each) are too large
+for GitHub (100 MB per-file limit), so they are not in git. They are packaged as
+one zip and hosted on Google Drive:
+
+- **Download:** https://drive.google.com/file/d/1gGvOBXSf7_AVkCAgmSW2xUb_sXTzRZ0Y/view?usp=sharing
+- **File:** `checkpoints_768_3seed.zip`
+- **Size:** 1,239,437,007 bytes (~1.18 GB)
+- **SHA-256:** `a463830c3275b7c2f08bae9b3475819451ea35a7aaef9cee572b199662f50184`
+
+Unzip into the repository root so that `models/convnext_tiny_768/`,
+`models/convnext_tiny_768_s123/` and `models/convnext_tiny_768_s7/` each hold
+their four `.pt` files. Per-file sizes and SHA-256 are in `models/CHECKPOINTS.md`.
+The `run_cv.py` commands above also regenerate the weights exactly, since
+training is deterministic given each config's seed.

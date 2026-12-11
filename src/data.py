@@ -92,10 +92,15 @@ class Photos(Dataset):
     """
 
     def __init__(self, paths, targets=None, size: int = 768, augment: bool = False,
-                 max_shift: int = 16):
+                 max_shift: int = 16, rotate: float = 0.0, perspective: float = 0.0):
         self.paths = list(paths)
         self.targets = None if targets is None else np.asarray(targets, np.float32)
         self.size, self.augment, self.max_shift = size, augment, max_shift
+        # label-safe geometric augmentation (opt-in; 0 = off, so existing configs
+        # are unchanged). A rotated or keystoned page is just as readable, so the
+        # usability label is unchanged — unlike blur or brightness, which the label
+        # measures. rotate: max degrees; perspective: corner jitter as a fraction of size.
+        self.rotate, self.perspective = rotate, perspective
 
     def __len__(self) -> int:
         return len(self.paths)
@@ -105,6 +110,18 @@ class Photos(Dataset):
         if self.augment:
             if np.random.rand() < 0.5:
                 x = x[:, ::-1]
+            if self.rotate > 0:
+                ang = np.random.uniform(-self.rotate, self.rotate)
+                M = cv2.getRotationMatrix2D((self.size / 2, self.size / 2), ang, 1.0)
+                x = cv2.warpAffine(x, M, (self.size, self.size), flags=cv2.INTER_LINEAR,
+                                   borderMode=cv2.BORDER_CONSTANT, borderValue=GREY)
+            if self.perspective > 0:
+                j = self.perspective * self.size
+                src = np.float32([[0, 0], [self.size, 0], [self.size, self.size], [0, self.size]])
+                dst = src + np.random.uniform(-j, j, src.shape).astype(np.float32)
+                M = cv2.getPerspectiveTransform(src, dst)
+                x = cv2.warpPerspective(x, M, (self.size, self.size), flags=cv2.INTER_LINEAR,
+                                        borderMode=cv2.BORDER_CONSTANT, borderValue=GREY)
             s = self.max_shift
             if s:
                 pad = np.pad(x, s, constant_values=GREY)

@@ -1,0 +1,40 @@
+# Ensemble member: ConvNeXt-small @512 px with mirror TTA. A step up in capacity from
+# convnext_tiny (ImageNet 83.7 % vs 82.5 %, ~50M vs 28M params), same proven recipe.
+# Added for architectural/capacity decorrelation: the current ensemble is three tiny members.
+# batch_size 6 to fit the 6 GB GPU at 512 px with the larger backbone.
+# python scripts/run_cv.py --config configs/convnext_small_512.yaml --out models/convnext_small_512
+
+seed: 42
+
+data:
+  raw: data/raw
+  work: data/work/reference
+  cache_size: 1024
+  image_size: 512
+
+split:
+  column: group_strict
+  n_folds: 4
+
+model:
+  name: convnext_small
+  pretrained: true
+  freeze: none
+  dropout: 0.0
+
+train:
+  epochs: 12
+  batch_size: 6
+  lr: 2.0e-4
+  backbone_lr: 1.0
+  weight_decay: 0.01
+  warmup: 0.1
+  max_shift: 16
+  amp: true
+  num_workers: 4
+
+predict:
+  tta: true
+
+wandb:
+  project: snap-or-retake

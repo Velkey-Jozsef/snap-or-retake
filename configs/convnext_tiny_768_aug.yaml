@@ -1,0 +1,42 @@
+# Ensemble member: ConvNeXt-tiny @768 px + label-safe geometric augmentation (rotation,
+# perspective) on top of mirror + shift. Targets the OOF->LB gap: the test pages are
+# photographed off-axis, handheld, walking; rotation and perspective warp simulate that
+# without changing readability (so the usability label stays valid, unlike blur/brightness).
+# python scripts/run_cv.py --config configs/convnext_tiny_768_aug.yaml --out models/convnext_tiny_768_aug
+
+seed: 42
+
+data:
+  raw: data/raw
+  work: data/work/reference
+  cache_size: 1024
+  image_size: 768
+
+split:
+  column: group_strict
+  n_folds: 4
+
+model:
+  name: convnext_tiny
+  pretrained: true
+  freeze: none
+  dropout: 0.0
+
+train:
+  epochs: 12
+  batch_size: 6
+  lr: 1.5e-4
+  backbone_lr: 1.0
+  weight_decay: 0.01
+  warmup: 0.1
+  max_shift: 16
+  rotate: 6.0          # max rotation in degrees (label-safe)
+  perspective: 0.04    # corner jitter as a fraction of the image size (label-safe)
+  amp: true
+  num_workers: 4
+
+predict:
+  tta: true
+
+wandb:
+  project: snap-or-retake
