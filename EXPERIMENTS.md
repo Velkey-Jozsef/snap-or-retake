@@ -21,7 +21,8 @@ reproducible with `python scripts/run_cv.py --config <cfg> --out <folder>`
 | 3 | + test-time augmentation: average each photo with its mirror | the mirror is label-safe; averaging two views smooths the estimate | `configs/resnet18_tta.yaml` | — | — | — | — | 0.1429 | yes |
 | 4 | image size 512 → 768 px | the label is mostly fine blur, which survives better at higher resolution; worst errors are on the blurry low-usability tail | `configs/resnet18_768_tta.yaml` | 0.1311 | 0.1320 | 0.1663 | 0.1304 | 0.1423 | yes (tiny) |
 | 5 | ConvNeXt-tiny @512 + TTA (backbone resnet18 → convnext_tiny) | a modern backbone (ImageNet 82.5 % vs 69.8 %) with a very different architecture; the single-model plateau was the backbone, not the pipeline | `configs/convnext_tiny_tta.yaml` | 0.1302 | 0.1238 | 0.1373 | 0.1163 | 0.1270 | yes |
-| 6 | ensemble of ConvNeXt-tiny, two seeds (42, 123) | ConvNeXt dominates the weaker ResNet/EfficientNet models, so a seed-ensemble of ConvNeXt averages strong decorrelated members instead of dragging a strong model down with weak ones | `configs/convnext_tiny_tta.yaml`, `configs/convnext_tiny_s123.yaml` | | | | | running | ? |
+| 6 | ensemble of ConvNeXt-tiny, two seeds (42, 123), mean of TTA predictions | ConvNeXt dominates the weaker ResNet/EfficientNet models, so a seed-ensemble of ConvNeXt averages strong decorrelated members instead of dragging a strong model down with weak ones | `configs/convnext_tiny_tta.yaml`, `configs/convnext_tiny_s123.yaml` | — | — | — | — | 0.1249 | yes |
+| 7 | add ConvNeXt-tiny @768 px to the ensemble | a different resolution decorrelates more than a second seed; the two 512 px seeds are nearly identical (0.1270 / 0.1269) | + `configs/convnext_tiny_768.yaml` | | | | | running | ? |
 
 **Why not the 5-model equal-weight ensemble.** With equal weights the mean of
 all five models is 0.1292, *worse* than ConvNeXt alone (0.1270): the ResNet-18
@@ -41,5 +42,8 @@ single strong model is to ensemble *several strong* models — hence step 6.
 - Step 5 (ConvNeXt-tiny) is the single-model breakthrough: 0.1270, well below
   every ResNet/EfficientNet variant (0.140–0.144). The pipeline plateau around
   0.142 was the backbone.
+- Step 6 (2-seed ensemble) reproduced with
+  `python scripts/ensemble_oof.py models/convnext_tiny_tta models/convnext_tiny_s123`.
+  Both seeds score ~0.127 alone; their mean is 0.1249.
 
 **Selected submission:** TBD.

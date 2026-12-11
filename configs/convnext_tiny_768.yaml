@@ -1,0 +1,39 @@
+# Ensemble member: ConvNeXt-tiny @768 px with mirror TTA. Same backbone as the 512 px
+# model but a different resolution, so its errors decorrelate more than a second seed does.
+# batch_size 4 to fit the 6 GB GPU at 768 px.
+# python scripts/run_cv.py --config configs/convnext_tiny_768.yaml --out models/convnext_tiny_768
+
+seed: 42
+
+data:
+  raw: data/raw
+  work: data/work/reference
+  cache_size: 1024
+  image_size: 768
+
+split:
+  column: group_strict
+  n_folds: 4
+
+model:
+  name: convnext_tiny
+  pretrained: true
+  freeze: none
+  dropout: 0.0
+
+train:
+  epochs: 12
+  batch_size: 6
+  lr: 1.5e-4
+  backbone_lr: 1.0
+  weight_decay: 0.01
+  warmup: 0.1
+  max_shift: 16
+  amp: true
+  num_workers: 4
+
+predict:
+  tta: true
+
+wandb:
+  project: snap-or-retake
