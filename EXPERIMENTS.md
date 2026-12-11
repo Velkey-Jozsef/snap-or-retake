@@ -19,8 +19,17 @@ reproducible with `python scripts/run_cv.py --config <cfg> --out <folder>`
 | 1 | `model.widths` [8,16,32,64]→[16,32,64,128] | more capacity to capture local defects | `configs/widths16.yaml` | 0.1629 | 0.1791 | 0.2294 | 0.1828 | 0.1933 | yes |
 | 2 | pretrained ImageNet ResNet-18 @512 px (from SmallCNN) | an ImageNet backbone brings edge/texture features the tiny net learns from scratch; blur and defects are texture | `configs/resnet18.yaml` | 0.1299 | 0.1265 | 0.1579 | 0.1453 | 0.1439 | yes |
 | 3 | + test-time augmentation: average each photo with its mirror | the mirror is label-safe; averaging two views smooths the estimate | `configs/resnet18_tta.yaml` | — | — | — | — | 0.1429 | yes |
-| 4 | image size 512 → 768 px | the label is mostly fine blur, which survives better at higher resolution; worst errors are on the blurry low-usability tail | `configs/resnet18_768_tta.yaml` | | | | | running | ? |
-| 5 | | | | | | | | | |
+| 4 | image size 512 → 768 px | the label is mostly fine blur, which survives better at higher resolution; worst errors are on the blurry low-usability tail | `configs/resnet18_768_tta.yaml` | 0.1311 | 0.1320 | 0.1663 | 0.1304 | 0.1423 | yes (tiny) |
+| 5 | ConvNeXt-tiny @512 + TTA (backbone resnet18 → convnext_tiny) | a modern backbone (ImageNet 82.5 % vs 69.8 %) with a very different architecture; the single-model plateau was the backbone, not the pipeline | `configs/convnext_tiny_tta.yaml` | 0.1302 | 0.1238 | 0.1373 | 0.1163 | 0.1270 | yes |
+| 6 | ensemble of ConvNeXt-tiny, two seeds (42, 123) | ConvNeXt dominates the weaker ResNet/EfficientNet models, so a seed-ensemble of ConvNeXt averages strong decorrelated members instead of dragging a strong model down with weak ones | `configs/convnext_tiny_tta.yaml`, `configs/convnext_tiny_s123.yaml` | | | | | running | ? |
+
+**Why not the 5-model equal-weight ensemble.** With equal weights the mean of
+all five models is 0.1292, *worse* than ConvNeXt alone (0.1270): the ResNet-18
+(0.143), ResNet-34 (0.140) and EfficientNet-B0 (0.144) models are far weaker
+and drag the average down. Adding any one of them to ConvNeXt raises the RMSE
+to ~0.128. A weight search gives 0.1250 but puts 0.68 on ConvNeXt and is fit on
+the OOF predictions, so it is not a trustworthy step. The honest way to beat a
+single strong model is to ensemble *several strong* models — hence step 6.
 
 **Notes.**
 - The checkpoints committed earlier under `models/resnet18/` were produced by
@@ -29,5 +38,8 @@ reproducible with `python scripts/run_cv.py --config <cfg> --out <folder>`
   so every number reproduces from `main`.
 - Step 3 fold numbers: TTA is a prediction-time change; its per-fold values
   are 0.1289 / 0.1257 / 0.1573 / 0.1444 (pooled 0.1429).
+- Step 5 (ConvNeXt-tiny) is the single-model breakthrough: 0.1270, well below
+  every ResNet/EfficientNet variant (0.140–0.144). The pipeline plateau around
+  0.142 was the backbone.
 
 **Selected submission:** TBD.
